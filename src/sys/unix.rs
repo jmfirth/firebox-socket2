@@ -42,7 +42,12 @@ use std::num::NonZeroU32;
     )
 ))]
 use std::num::NonZeroUsize;
+// Firebox: std::os::unix not available on wasi target — switch to
+// std::os::wasi which provides equivalent APIs (AsFd/AsRawFd/etc).
+#[cfg(unix)]
 use std::os::unix::ffi::OsStrExt;
+#[cfg(target_os = "wasi")]
+use std::os::wasi::ffi::OsStrExt;
 #[cfg(all(
     feature = "all",
     any(
@@ -58,8 +63,11 @@ use std::os::unix::ffi::OsStrExt;
     )
 ))]
 use std::os::unix::io::RawFd;
+#[cfg(unix)]
 use std::os::unix::io::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd};
-#[cfg(feature = "all")]
+#[cfg(target_os = "wasi")]
+use std::os::wasi::io::{AsFd, AsRawFd, BorrowedFd, FromRawFd, IntoRawFd, OwnedFd, RawFd};
+#[cfg(all(feature = "all", unix))]
 use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
 use std::path::Path;
 use std::ptr;
@@ -220,6 +228,7 @@ pub(crate) use libc::{
     target_os = "nto",
     target_os = "espidf",
     target_os = "vita",
+    target_os = "wasi",
 )))]
 pub(crate) use libc::{
     ip_mreq_source as IpMreqSource, IP_ADD_SOURCE_MEMBERSHIP, IP_DROP_SOURCE_MEMBERSHIP,
@@ -388,6 +397,7 @@ type IovLen = usize;
     target_os = "espidf",
     target_os = "vita",
     target_os = "cygwin",
+    target_os = "wasi",
 ))]
 type IovLen = c_int;
 
@@ -538,7 +548,7 @@ impl_debug!(
     libc::SOCK_DCCP,
     #[cfg(not(any(target_os = "redox", target_os = "espidf")))]
     libc::SOCK_RAW,
-    #[cfg(not(any(target_os = "redox", target_os = "haiku", target_os = "espidf")))]
+    #[cfg(not(any(target_os = "redox", target_os = "haiku", target_os = "espidf", target_os = "wasi")))]
     libc::SOCK_RDM,
     #[cfg(not(target_os = "espidf"))]
     libc::SOCK_SEQPACKET,
@@ -708,12 +718,14 @@ impl<'a> MaybeUninitSlice<'a> {
 }
 
 /// Returns the offset of the `sun_path` member of the passed unix socket address.
+#[cfg(unix)]
 pub(crate) fn offset_of_path(storage: &libc::sockaddr_un) -> usize {
     let base = storage as *const _ as usize;
     let path = ptr::addr_of!(storage.sun_path) as usize;
     path - base
 }
 
+#[cfg(unix)]
 #[allow(unsafe_op_in_unsafe_fn)]
 pub(crate) fn unix_sockaddr(path: &Path) -> io::Result<SockAddr> {
     // SAFETY: a `sockaddr_storage` of all zeros is valid.
@@ -843,6 +855,7 @@ impl SockAddr {
 
     /// Returns true if this address is an unnamed address from the `AF_UNIX` family (for local
     /// interprocess communication), false otherwise.
+    #[cfg(unix)]
     pub fn is_unnamed(&self) -> bool {
         self.as_sockaddr_un()
             .map(|storage| {
@@ -859,6 +872,7 @@ impl SockAddr {
 
     /// Returns the underlying `sockaddr_un` object if this addres is from the `AF_UNIX` family,
     /// otherwise returns `None`.
+    #[cfg(unix)]
     pub(crate) fn as_sockaddr_un(&self) -> Option<&libc::sockaddr_un> {
         self.is_unix().then(|| {
             // SAFETY: if unix socket, i.e. the `ss_family` field is `AF_UNIX` then storage must be
@@ -871,6 +885,7 @@ impl SockAddr {
     /// (for abstract names) null byte.
     ///
     /// Should not be called on unnamed addresses.
+    #[cfg(unix)]
     fn path_len(&self, storage: &libc::sockaddr_un) -> usize {
         debug_assert!(!self.is_unnamed());
         self.len() as usize - offset_of_path(storage) - 1
@@ -879,6 +894,7 @@ impl SockAddr {
     /// Get a u8 slice for the bytes of the pathname or abstract name.
     ///
     /// Should not be called on unnamed addresses.
+    #[cfg(unix)]
     fn path_bytes(&self, storage: &libc::sockaddr_un, abstract_name: bool) -> &[u8] {
         debug_assert!(!self.is_unnamed());
         // SAFETY: the pointed objects of type `i8` have the same memory layout as `u8`. The path is
@@ -898,6 +914,7 @@ impl SockAddr {
 
     /// Returns this address as Unix `SocketAddr` if it is an `AF_UNIX` pathname
     /// address, otherwise returns `None`.
+    #[cfg(unix)]
     pub fn as_unix(&self) -> Option<std::os::unix::net::SocketAddr> {
         let path = self.as_pathname()?;
         // SAFETY: we can represent this as a valid pathname, then so can the
@@ -907,6 +924,7 @@ impl SockAddr {
 
     /// Returns this address as a `Path` reference if it is an `AF_UNIX`
     /// pathname address, otherwise returns `None`.
+    #[cfg(unix)]
     pub fn as_pathname(&self) -> Option<&Path> {
         self.as_sockaddr_un().and_then(|storage| {
             (self.len() > offset_of_path(storage) as _ && storage.sun_path[0] != 0).then(|| {
@@ -1427,6 +1445,7 @@ pub(crate) fn from_in6_addr(addr: in6_addr) -> Ipv6Addr {
     target_os = "espidf",
     target_os = "vita",
     target_os = "cygwin",
+    target_os = "wasi",
 )))]
 pub(crate) const fn to_mreqn(
     multiaddr: &Ipv4Addr,
@@ -3229,10 +3248,18 @@ impl AsFd for crate::Socket {
     }
 }
 
+#[cfg(unix)]
 #[cfg_attr(docsrs, doc(cfg(unix)))]
 impl AsRawFd for crate::Socket {
     fn as_raw_fd(&self) -> c_int {
         self.as_raw()
+    }
+}
+
+#[cfg(target_os = "wasi")]
+impl AsRawFd for crate::Socket {
+    fn as_raw_fd(&self) -> RawFd {
+        self.as_raw() as RawFd
     }
 }
 
@@ -3244,10 +3271,18 @@ impl From<crate::Socket> for OwnedFd {
     }
 }
 
+#[cfg(unix)]
 #[cfg_attr(docsrs, doc(cfg(unix)))]
 impl IntoRawFd for crate::Socket {
     fn into_raw_fd(self) -> c_int {
         self.into_raw()
+    }
+}
+
+#[cfg(target_os = "wasi")]
+impl IntoRawFd for crate::Socket {
+    fn into_raw_fd(self) -> RawFd {
+        self.into_raw() as RawFd
     }
 }
 
@@ -3259,10 +3294,18 @@ impl From<OwnedFd> for crate::Socket {
     }
 }
 
+#[cfg(unix)]
 #[cfg_attr(docsrs, doc(cfg(unix)))]
 impl FromRawFd for crate::Socket {
     unsafe fn from_raw_fd(fd: c_int) -> crate::Socket {
         crate::Socket::from_raw(fd)
+    }
+}
+
+#[cfg(target_os = "wasi")]
+impl FromRawFd for crate::Socket {
+    unsafe fn from_raw_fd(fd: RawFd) -> crate::Socket {
+        crate::Socket::from_raw(fd as c_int)
     }
 }
 

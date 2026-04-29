@@ -83,7 +83,7 @@ all = []
 name = "socket2"
 path = "src/lib.rs"
 
-[target."cfg(unix)".dependencies.libc]
+[target."cfg(any(unix, target_os = \"wasi\"))".dependencies.libc]
 version = "0.2.171"
 
 [target."cfg(windows)".dependencies.windows-sys]

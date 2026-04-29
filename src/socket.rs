@@ -16,6 +16,8 @@ use std::net::Ipv6Addr;
 use std::net::{self, Ipv4Addr, Shutdown};
 #[cfg(unix)]
 use std::os::unix::io::{FromRawFd, IntoRawFd};
+#[cfg(target_os = "wasi")]
+use std::os::wasi::io::{FromRawFd, IntoRawFd};
 #[cfg(windows)]
 use std::os::windows::io::{FromRawSocket, IntoRawSocket};
 use std::time::Duration;
@@ -1323,6 +1325,7 @@ impl Socket {
         target_os = "espidf",
         target_os = "vita",
         target_os = "cygwin",
+        target_os = "wasi",
     )))]
     pub fn join_multicast_v4_n(
         &self,
@@ -1357,6 +1360,7 @@ impl Socket {
         target_os = "espidf",
         target_os = "vita",
         target_os = "cygwin",
+        target_os = "wasi",
     )))]
     pub fn leave_multicast_v4_n(
         &self,
@@ -1392,6 +1396,7 @@ impl Socket {
         target_os = "nto",
         target_os = "espidf",
         target_os = "vita",
+        target_os = "wasi",
     )))]
     pub fn join_ssm_v4(
         &self,
@@ -1430,6 +1435,7 @@ impl Socket {
         target_os = "nto",
         target_os = "espidf",
         target_os = "vita",
+        target_os = "wasi",
     )))]
     pub fn leave_ssm_v4(
         &self,
