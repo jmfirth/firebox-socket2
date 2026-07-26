@@ -267,7 +267,7 @@ pub(crate) use libc::{IPV6_ADD_MEMBERSHIP, IPV6_DROP_MEMBERSHIP};
     target_os = "solaris",
     target_os = "tvos",
     target_os = "watchos",
-    all(target_os = "wasi", not(target_env = "p1")),
+    all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))),
 ))]
 pub(crate) use libc::{
     IPV6_JOIN_GROUP as IPV6_ADD_MEMBERSHIP, IPV6_LEAVE_GROUP as IPV6_DROP_MEMBERSHIP,
@@ -290,7 +290,7 @@ pub(crate) use libc::{IPV6_MULTICAST_HOPS, IPV6_MULTICAST_IF, IP_MULTICAST_IF, M
         target_os = "tvos",
         target_os = "watchos",
         target_os = "cygwin",
-        all(target_os = "wasi", not(target_env = "p1")),
+        all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))),
     )
 ))]
 pub(crate) use libc::{TCP_KEEPCNT, TCP_KEEPINTVL};
@@ -451,7 +451,7 @@ impl Type {
             target_os = "netbsd",
             target_os = "openbsd",
             target_os = "cygwin",
-            all(target_os = "wasi", not(target_env = "p1")),
+            all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))),
         )
     ))]
     pub const fn nonblocking(self) -> Type {
@@ -1001,7 +1001,7 @@ pub(crate) fn try_clone(fd: RawSocket) -> io::Result<RawSocket> {
 
 #[cfg(all(
     feature = "all",
-    any(unix, all(target_os = "wasi", not(target_env = "p1"))),
+    any(unix, all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer"))))),
     not(target_os = "vita")
 ))]
 pub(crate) fn nonblocking(fd: RawSocket) -> io::Result<bool> {
@@ -1262,7 +1262,7 @@ pub(crate) fn set_tcp_keepalive(fd: RawSocket, keepalive: &TcpKeepalive) -> io::
         target_os = "tvos",
         target_os = "watchos",
         target_os = "cygwin",
-        all(target_os = "wasi", not(target_env = "p1")),
+        all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))),
     ))]
     {
         if let Some(interval) = keepalive.interval {

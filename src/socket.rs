@@ -14,7 +14,7 @@ use std::mem::MaybeUninit;
 #[cfg(not(target_os = "nto"))]
 use std::net::Ipv6Addr;
 use std::net::{self, Ipv4Addr, Shutdown};
-#[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+#[cfg(any(unix, all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer"))))))]
 use std::os::fd::{FromRawFd, IntoRawFd};
 #[cfg(windows)]
 use std::os::windows::io::{FromRawSocket, IntoRawSocket};
@@ -220,7 +220,7 @@ impl Socket {
         match res {
             Ok(()) => return Ok(()),
             Err(ref e) if e.kind() == io::ErrorKind::WouldBlock => {}
-            #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+            #[cfg(any(unix, all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer"))))))]
             Err(ref e) if e.raw_os_error() == Some(libc::EINPROGRESS) => {}
             Err(e) => return Err(e),
         }
@@ -367,7 +367,7 @@ impl Socket {
     /// On Windows it is not possible retrieve the nonblocking mode status.
     #[cfg(all(
         feature = "all",
-        any(unix, all(target_os = "wasi", not(target_env = "p1")))
+        any(unix, all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))))
     ))]
     pub fn nonblocking(&self) -> io::Result<bool> {
         sys::nonblocking(self.as_raw())
@@ -2241,7 +2241,7 @@ impl Socket {
             target_os = "tvos",
             target_os = "watchos",
             target_os = "cygwin",
-            all(target_os = "wasi", not(target_env = "p1")),
+            all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))),
         )
     ))]
     pub fn tcp_keepalive_interval(&self) -> io::Result<Duration> {
@@ -2273,7 +2273,7 @@ impl Socket {
             target_os = "watchos",
             target_os = "cygwin",
             target_os = "windows",
-            all(target_os = "wasi", not(target_env = "p1")),
+            all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))),
         )
     ))]
     pub fn tcp_keepalive_retries(&self) -> io::Result<u32> {

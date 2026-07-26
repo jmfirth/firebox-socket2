@@ -109,7 +109,7 @@ macro_rules! from {
     ($from: ty, $for: ty) => {
         impl From<$from> for $for {
             fn from(socket: $from) -> $for {
-                #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+                #[cfg(any(unix, all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer"))))))]
                 unsafe {
                     <$for>::from_raw_fd(socket.into_raw_fd())
                 }
@@ -177,13 +177,13 @@ mod socket;
 mod sockref;
 
 #[cfg_attr(
-    any(unix, all(target_os = "wasi", not(target_env = "p1"))),
+    any(unix, all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer"))))),
     path = "sys/unix.rs"
 )]
 #[cfg_attr(windows, path = "sys/windows.rs")]
 mod sys;
 
-#[cfg(not(any(windows, unix, all(target_os = "wasi", not(target_env = "p1")))))]
+#[cfg(not(any(windows, unix, all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))))))]
 compile_error!("Socket2 doesn't support the compile target");
 
 use sys::c_int;
@@ -528,7 +528,7 @@ impl TcpKeepalive {
         target_os = "watchos",
         target_os = "windows",
         target_os = "cygwin",
-        all(target_os = "wasi", not(target_env = "p1")),
+        all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))),
     ))]
     pub const fn with_interval(self, interval: Duration) -> Self {
         Self {
@@ -558,7 +558,7 @@ impl TcpKeepalive {
             target_os = "watchos",
             target_os = "cygwin",
             target_os = "windows",
-            all(target_os = "wasi", not(target_env = "p1")),
+            all(target_os = "wasi", not(all(target_env = "p1", not(target_vendor = "wasmer")))),
         )
     ))]
     pub const fn with_retries(self, retries: u32) -> Self {
