@@ -406,6 +406,7 @@ type IovLen = usize;
     target_os = "espidf",
     target_os = "vita",
     target_os = "cygwin",
+    target_os = "wasi",
 ))]
 type IovLen = c_int;
 
@@ -805,6 +806,7 @@ impl SockAddr {
 impl SockAddr {
     /// Returns true if this address is an unnamed address from the `AF_UNIX` family (for local
     /// interprocess communication), false otherwise.
+    #[cfg(unix)]
     pub fn is_unnamed(&self) -> bool {
         self.as_sockaddr_un()
             .map(|storage| {
@@ -821,6 +823,7 @@ impl SockAddr {
 
     /// Returns the underlying `sockaddr_un` object if this address is from the `AF_UNIX` family,
     /// otherwise returns `None`.
+    #[cfg(unix)]
     pub(crate) fn as_sockaddr_un(&self) -> Option<&libc::sockaddr_un> {
         self.is_unix().then(|| {
             // SAFETY: if unix socket, i.e. the `ss_family` field is `AF_UNIX` then storage must be
@@ -833,6 +836,7 @@ impl SockAddr {
     /// (for abstract names) null byte.
     ///
     /// Should not be called on unnamed addresses.
+    #[cfg(unix)]
     fn path_len(&self, storage: &libc::sockaddr_un) -> usize {
         debug_assert!(!self.is_unnamed());
         self.len() as usize - offset_of_path(storage) - 1
@@ -841,6 +845,7 @@ impl SockAddr {
     /// Get a u8 slice for the bytes of the pathname or abstract name.
     ///
     /// Should not be called on unnamed addresses.
+    #[cfg(unix)]
     fn path_bytes(&self, storage: &libc::sockaddr_un, abstract_name: bool) -> &[u8] {
         debug_assert!(!self.is_unnamed());
         // SAFETY: the pointed objects of type `i8` have the same memory layout as `u8`. The path is
@@ -860,6 +865,7 @@ impl SockAddr {
 
     /// Returns this address as Unix `SocketAddr` if it is an `AF_UNIX` pathname
     /// address, otherwise returns `None`.
+    #[cfg(unix)]
     pub fn as_unix(&self) -> Option<std::os::unix::net::SocketAddr> {
         let path = self.as_pathname()?;
         // SAFETY: we can represent this as a valid pathname, then so can the
@@ -869,6 +875,7 @@ impl SockAddr {
 
     /// Returns this address as a `Path` reference if it is an `AF_UNIX`
     /// pathname address, otherwise returns `None`.
+    #[cfg(unix)]
     pub fn as_pathname(&self) -> Option<&Path> {
         self.as_sockaddr_un().and_then(|storage| {
             (self.len() > offset_of_path(storage) as _ && storage.sun_path[0] != 0).then(|| {

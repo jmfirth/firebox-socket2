@@ -298,7 +298,7 @@ impl SockAddr {
                 ip,
                 port,
                 addr.sin6_flowinfo,
-                #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+                #[cfg(any(unix, all(target_os = "wasi", any(not(target_env = "p1"), target_vendor = "wasmer"))))]
                 addr.sin6_scope_id,
                 #[cfg(windows)]
                 unsafe {

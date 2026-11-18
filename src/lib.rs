@@ -109,7 +109,7 @@ macro_rules! from {
     ($from: ty, $for: ty) => {
         impl From<$from> for $for {
             fn from(socket: $from) -> $for {
-                #[cfg(any(unix, all(target_os = "wasi", not(target_env = "p1"))))]
+                #[cfg(any(unix, all(target_os = "wasi", any(not(target_env = "p1"), target_vendor = "wasmer"))))]
                 unsafe {
                     <$for>::from_raw_fd(socket.into_raw_fd())
                 }
@@ -177,13 +177,13 @@ mod socket;
 mod sockref;
 
 #[cfg_attr(
-    any(unix, all(target_os = "wasi", not(target_env = "p1"))),
+    any(unix, all(target_os = "wasi", any(not(target_env = "p1"), target_vendor = "wasmer"))),
     path = "sys/unix.rs"
 )]
 #[cfg_attr(windows, path = "sys/windows.rs")]
 mod sys;
 
-#[cfg(not(any(windows, unix, all(target_os = "wasi", not(target_env = "p1")))))]
+#[cfg(not(any(windows, unix, all(target_os = "wasi", any(not(target_env = "p1"), target_vendor = "wasmer")))))]
 compile_error!("Socket2 doesn't support the compile target");
 
 use sys::c_int;
